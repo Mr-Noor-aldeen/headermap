@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reshape a CSV to the columns a template needs</title>
+<meta name="description" content="Put your CSV's columns in the exact order and names a template demands, with blanks where data is missing, in the browser.">
+<style>
+:root{--ink:#1a1626;--muted:#655f75;--line:#e2dfe9;--accent:#6d28d9;--bg:#f8f7fb;--card:#fff;--soft:#f3effc}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:900px;margin:0 auto;padding:44px 20px 72px}
+h1{font-size:clamp(27px,4.2vw,38px);line-height:1.14;margin:0 0 12px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.lede{color:var(--muted);margin:0 0 30px;max-width:64ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 18px}
+textarea{width:100%;min-height:84px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--card);transition:border-color .15s,background .15s}
+.drop:hover,.drop.hot{border-color:var(--accent);background:var(--soft)}
+.drop strong{display:block;font-size:15px;margin-bottom:4px}
+.drop span{color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+button{font:inherit;border-radius:9px;padding:9px 15px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#5b21b6;color:#fff}
+select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink);max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.hidden{display:none}
+.count{font-variant-numeric:tabular-nums;font-weight:600}
+.bad{color:#b91c1c}
+.good{color:#166534}
+footer{margin-top:34px;color:var(--muted);font-size:13px;line-height:1.6}
+footer a{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+label.inline{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Reshape a CSV to a template</h1>
+  <p class="lede">A client, a portal or an import asks for exact column names in an exact order. Your file has the same data under different names. Paste the header the template wants, drop your file, and take back a file with those columns in that order and blanks where you have nothing.</p>
+
+  <section class="card">
+    <h3>The columns you must deliver</h3>
+    <textarea id="required" placeholder="Customer Name, Email, Country, Order ID"></textarea>
+    <div class="row">
+      <label class="inline">or take them from a template file
+        <input type="file" id="template" accept=".csv,.txt,text/csv,text/plain">
+      </label>
+    </div>
+    <p class="note">Commas, tabs or line breaks between names. The order you write them in is the order they come out.</p>
+  </section>
+
+  <section class="card">
+    <h3>The file you have</h3>
+    <div class="drop" id="drop">
+      <strong>Drop your CSV here</strong>
+      <span>or click to choose a file</span>
+    </div>
+    <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+    <p class="note hidden" id="encoding-note"></p>
+    <div class="row"><button id="sample">Try it with a sample file</button></div>
+    <div class="row"><button id="paste-toggle">or paste the CSV instead</button></div>
+    <div class="hidden" id="paste-box">
+      <textarea id="paste" placeholder="name,city,orders&#10;Ana,Lisbon,12&#10;Ben,Berlin,7"></textarea>
+      <div class="row"><button class="primary" id="paste-go">Use this text</button></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="mapping-card">
+    <h2>Which column feeds which</h2>
+    <p class="small muted" id="mapping-note"></p>
+    <div class="scroll"><table id="mapping"></table></div>
+  </section>
+
+  <section class="card hidden" id="result">
+    <h2>Result</h2>
+    <p class="small" id="summary"></p>
+    <div class="scroll"><table id="preview"></table></div>
+    <div class="row">
+      <button class="primary" id="download">Download the reshaped file</button>
+      <button id="reset">Start over</button>
+    </div>
+  </section>
+
+  <footer>
+    Runs entirely in this page. Your file is never uploaded and there is no server behind it.
+    Source: <a href="https://github.com/Mr-Noor-aldeen/headermap">headermap</a>.
+    Part of a set of small tools for spreadsheet files: <a href="https://mr-noor-aldeen.github.io/csv-tools/">csv-tools</a>.
+  </footer>
+</main>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
